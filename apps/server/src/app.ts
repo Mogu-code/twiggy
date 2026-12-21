@@ -23,6 +23,7 @@ import {
   trackOrder,
   viewCart,
 } from "@twiggy/core";
+import { mountMcpRoutes } from "./mcp.js";
 
 declare global {
   namespace Express {
@@ -252,6 +253,9 @@ export function createApp(): express.Express {
       }
     }
   );
+
+  // --- MCP (Streamable HTTP) ---
+  mountMcpRoutes(app, requireAuth);
 
   // --- Error Handler ---
 
