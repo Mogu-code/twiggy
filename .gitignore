@@ -2,6 +2,8 @@
 node_modules/
 dist/
 .next/
+*.tsbuildinfo
+evals/results.json
 .env
 .env.local
 !.env.example

@@ -147,3 +147,19 @@ pnpm dev:web
 ```
 
 Open `http://localhost:3000`.
+
+## Run End-to-End Evals (`evals/`)
+
+`evals/run-evals.ts` runs the sample user intents from `data/intents.json` end-to-end against `EVAL_SERVER_URL/mcp` (defaults to `https://twiggy-server-6qq7.onrender.com`) using Gemini and the same server-side confirmation gating.
+
+```powershell
+$env:GOOGLE_GENERATIVE_AI_API_KEY="<your-gemini-api-key>"
+pnpm eval
+```
+
+Optional env vars:
+- `EVAL_SERVER_URL` — target server URL (default `https://twiggy-server-6qq7.onrender.com`)
+- `EVAL_LIMIT` — number of intents to run (default `40`)
+- `GEMINI_MODEL` — Gemini model ID (default `gemini-2.5-flash`)
+
+Saves the full JSON report to `evals/results.json` (git-ignored).

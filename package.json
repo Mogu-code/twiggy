@@ -9,6 +9,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "eval": "pnpm --filter @twiggy/evals eval",
     "db:push": "pnpm --filter @twiggy/core db:push",
     "db:generate": "pnpm --filter @twiggy/core db:generate",
     "db:seed": "pnpm --filter @twiggy/core db:seed"
