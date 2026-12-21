@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: twiggy-server
+    runtime: node
+    region: singapore
+    plan: free
+    autoDeploy: true
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @twiggy/core build && pnpm --filter @twiggy/server build
+    startCommand: pnpm --filter @twiggy/server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: ENFORCE_HOURS
+        value: "false"
+      - key: SIM_STEP_SECONDS
+        value: "10"

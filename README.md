@@ -89,3 +89,37 @@ Run just the MCP end-to-end suite:
 ```powershell
 pnpm --filter @twiggy/server test
 ```
+
+## Deploy `apps/server` on Render
+
+The repo includes [render.yaml](render.yaml) configured for the pnpm workspace in the **Singapore** region (matching Neon `aws-ap-southeast-1`) with health check `/health`. No secrets are committed to the repo.
+
+- **Build Command**: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @twiggy/core build && pnpm --filter @twiggy/server build`
+  (`--prod=false` ensures `typescript` and `@types/*` are available to build even when `NODE_ENV=production`.)
+- **Start Command**: `pnpm --filter @twiggy/server start`
+- **Health Check Path**: `/health`
+- **Port**: the server binds `0.0.0.0` on `process.env.PORT` (Render injects `PORT` automatically; defaults to `3001` locally).
+
+### Environment Variables to Set on Render
+
+| Variable | Required | Value / Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Pooled Neon Postgres connection string (`sslmode=require`) |
+| `DATABASE_URL_UNPOOLED` | Optional | Unpooled Neon connection string (used by migrations/seed; server falls back to `DATABASE_URL`) |
+| `NODE_ENV` | Yes | `production` (pre-set in `render.yaml`) |
+| `NODE_VERSION` | Yes | `22` (pre-set in `render.yaml`) |
+| `ENFORCE_HOURS` | No | `false` by default; set `true` to enforce IST `open_hours` |
+| `SIM_STEP_SECONDS` | No | `10` by default (order simulator step interval in seconds) |
+
+*(Do not hardcode `PORT` — Render sets it automatically.)*
+
+### Deploy via Blueprint
+
+1. Push this repo to GitHub.
+2. In the Render dashboard, click **New + → Blueprint** and select this repository.
+3. Render reads `render.yaml` and prompts you to enter `DATABASE_URL` (and optionally `DATABASE_URL_UNPOOLED`).
+4. Click **Apply** and wait for `/health` to return `200 {"ok":true}`.
+5. Test your deployed server:
+   - Health: `https://<your-service>.onrender.com/health`
+   - Test token: `POST https://<your-service>.onrender.com/api/eval/token`
+   - MCP endpoint: `https://<your-service>.onrender.com/mcp` (Streamable HTTP with `Authorization: Bearer <token>`)

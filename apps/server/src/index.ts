@@ -7,16 +7,22 @@ const app = createApp();
 const simulator = startOrderSimulator();
 
 const port = Number(process.env.PORT ?? 3001);
-const server = app.listen(port, () => {
-  console.log(`Twiggy server listening on http://localhost:${port}`);
+const host = "0.0.0.0";
+const server = app.listen(port, host, () => {
+  console.log(`Twiggy server listening on http://${host}:${port}`);
 });
 
-async function shutdown(): Promise<void> {
+let shuttingDown = false;
+function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down...`);
   simulator.stop();
-  server.close();
-  await closeDb();
-  process.exit(0);
+  server.close(() => {
+    void closeDb().finally(() => process.exit(0));
+  });
+  setTimeout(() => process.exit(0), 5000).unref();
 }
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
