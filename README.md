@@ -120,6 +120,30 @@ The repo includes [render.yaml](render.yaml) configured for the pnpm workspace i
 3. Render reads `render.yaml` and prompts you to enter `DATABASE_URL` (and optionally `DATABASE_URL_UNPOOLED`).
 4. Click **Apply** and wait for `/health` to return `200 {"ok":true}`.
 5. Test your deployed server:
-   - Health: `https://<your-service>.onrender.com/health`
-   - Test token: `POST https://<your-service>.onrender.com/api/eval/token`
-   - MCP endpoint: `https://<your-service>.onrender.com/mcp` (Streamable HTTP with `Authorization: Bearer <token>`)
+   - Health: `https://twiggy-server-6qq7.onrender.com/health`
+   - Test token: `POST https://twiggy-server-6qq7.onrender.com/api/eval/token`
+   - MCP endpoint: `https://twiggy-server-6qq7.onrender.com/mcp` (Streamable HTTP with `Authorization: Bearer <token>`)
+
+## Run `apps/web` (Twiggy Genie)
+
+`apps/web` is a Next.js + Vercel AI SDK app powered by Google Gemini (`@ai-sdk/google`). It stores the user's bearer token in an `HttpOnly` cookie and connects to `TWIGGY_SERVER_URL/mcp` via the official MCP SDK.
+
+Server-side confirmation guardrails in `apps/web/src/lib/confirmation-gate.ts`:
+- `place_order` is **only exposed to the model** when the latest user message is an explicit `yes` reply to a prior valid `preview_order` with a `confirmation_id` (and no subsequent `add_to_cart` or `place_order`).
+- `confirm_high_value` and `confirm_over_budget` flags are stripped to `false` unless the corresponding warning preceded the latest user message and the user explicitly replied yes.
+
+Set these env vars (in `apps/web/.env.local` or your deployment platform):
+
+```env
+TWIGGY_SERVER_URL=https://twiggy-server-6qq7.onrender.com
+GOOGLE_GENERATIVE_AI_API_KEY=<your-gemini-api-key>
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+Then run:
+
+```powershell
+pnpm dev:web
+```
+
+Open `http://localhost:3000`.
