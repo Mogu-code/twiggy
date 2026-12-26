@@ -447,6 +447,32 @@ select {
   padding: 9px 10px;
 }
 
+.mini-item.over-budget {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.08);
+  opacity: 0.85;
+}
+
+.restaurant-tag {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fdba74;
+  margin-bottom: 6px;
+}
+
+.over-budget-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+  vertical-align: middle;
+}
+
 .mini-item-title {
   font-weight: 600;
   font-size: 13px;

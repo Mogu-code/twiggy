@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
+import { extractStatedBudget } from "@/lib/budget";
 import type { SessionUser } from "@/lib/session";
 
 interface CartItem {
@@ -24,6 +25,7 @@ interface CartItem {
 
 interface CartState {
   restaurant_id: string | null;
+  restaurant_name?: string | null;
   items: CartItem[];
   total: number;
   version: number;
@@ -42,7 +44,11 @@ const STARTERS = [
   "View my cart",
 ];
 
-function renderToolPart(part: Record<string, unknown>, key: string) {
+function renderToolPart(
+  part: Record<string, unknown>,
+  key: string,
+  statedBudget: number | null
+) {
   const type = typeof part.type === "string" ? part.type : "";
   const toolName =
     type === "dynamic-tool"
@@ -103,20 +109,36 @@ function renderToolPart(part: Record<string, unknown>, key: string) {
       <div key={key} className="tool-card">
         <div className="tool-header">
           <span>Safe Menu</span>
-          <span>{list.length} dishes</span>
+          <span>
+            {list.length} dishes
+            {statedBudget !== null ? ` · budget ₹${statedBudget}` : ""}
+          </span>
         </div>
         <div className="mini-grid">
-          {list.slice(0, 8).map((d) => (
-            <div key={String(d.id)} className="mini-item">
-              <div className="mini-item-title">
-                {String(d.name)} — ₹{String(d.price)}
+          {list.slice(0, 8).map((d) => {
+            const price = typeof d.price === "number" ? d.price : Number(d.price);
+            const overBudget =
+              statedBudget !== null && Number.isFinite(price) && price > statedBudget;
+            return (
+              <div
+                key={String(d.id)}
+                className={`mini-item ${overBudget ? "over-budget" : ""}`}
+              >
+                <div className="mini-item-title">
+                  {String(d.name)} — ₹{String(d.price)}
+                  {overBudget && (
+                    <span className="over-budget-badge">
+                      Over ₹{statedBudget}
+                    </span>
+                  )}
+                </div>
+                <div className="mini-item-meta">
+                  {String(d.veg_type)} · spice {String(d.spice_level)}/5 ·{" "}
+                  {String(d.prep_minutes)} min
+                </div>
               </div>
-              <div className="mini-item-meta">
-                {String(d.veg_type)} · spice {String(d.spice_level)}/5 ·{" "}
-                {String(d.prep_minutes)} min
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
@@ -124,6 +146,7 @@ function renderToolPart(part: Record<string, unknown>, key: string) {
 
   if (toolName === "preview_order") {
     const cart = (output.cart ?? {}) as CartState;
+    const restaurantLabel = cart.restaurant_name || cart.restaurant_id;
     const warnings = Array.isArray(output.warnings)
       ? (output.warnings as string[])
       : [];
@@ -139,6 +162,9 @@ function renderToolPart(part: Record<string, unknown>, key: string) {
             {output.confirmation_id ? "Ready to Confirm" : "Approval Required"}
           </span>
         </div>
+        {restaurantLabel && (
+          <div className="restaurant-tag">{restaurantLabel}</div>
+        )}
         {(cart.items ?? []).map((item) => (
           <div key={item.dish_id} className="cart-row">
             <span>
@@ -289,16 +315,49 @@ export function GenieWorkspace({ initialUser }: { initialUser: SessionUser }) {
       }
     }
     if (found.size > 0) {
-      setOrders([...found.values()].reverse());
+      setOrders((prev) => {
+        const prevMap = new Map(prev.map((o) => [o.order_id, o]));
+        const merged = [...found.values()].reverse().map((entry) => {
+          const existing = prevMap.get(entry.order_id);
+          if (!existing) return entry;
+          // Preserve live-polled status unless the tool explicitly cancelled it.
+          if (entry.status === "CANCELLED") return entry;
+          return existing;
+        });
+        return merged;
+      });
     }
   }, [messages, status, refreshCart]);
 
-  async function refreshOrder(orderId: string) {
-    const res = await fetch(`/api/orders/${orderId}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = (await res.json()) as OrderSummary;
-    setOrders((prev) => prev.map((o) => (o.order_id === orderId ? data : o)));
-  }
+  const refreshOrder = useCallback(async (orderId: string) => {
+    try {
+      const res = await fetch(`/api/orders/${orderId}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as OrderSummary;
+      setOrders((prev) =>
+        prev.map((o) => (o.order_id === orderId ? data : o))
+      );
+    } catch {
+      // ignore transient network errors during polling
+    }
+  }, []);
+
+  // Poll active orders every 5s; stops automatically once all orders are DELIVERED or CANCELLED.
+  const activeOrderIdsKey = orders
+    .filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED")
+    .map((o) => o.order_id)
+    .join(",");
+
+  useEffect(() => {
+    if (!activeOrderIdsKey) return;
+    const ids = activeOrderIdsKey.split(",");
+    const timer = setInterval(() => {
+      for (const id of ids) {
+        void refreshOrder(id);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [activeOrderIdsKey, refreshOrder]);
 
   async function handleCancelOrder(orderId: string) {
     const res = await fetch(`/api/orders/${orderId}/cancel`, {
@@ -376,28 +435,53 @@ export function GenieWorkspace({ initialUser }: { initialUser: SessionUser }) {
                 </div>
               </div>
             ) : (
-              messages.map((msg) => (
-                <div key={msg.id} className={`msg ${msg.role}`}>
-                  {(msg.parts ?? []).map((part, idx) => {
-                    const p = part as Record<string, unknown>;
-                    if (p.type === "text" && typeof p.text === "string") {
-                      return p.text.trim() ? (
-                        <div key={`${msg.id}-${idx}`} className="msg-bubble">
-                          {p.text}
-                        </div>
-                      ) : null;
+              messages.map((msg, msgIdx) => {
+                // Find the latest user message text preceding this assistant message for budget tagging.
+                let statedBudget: number | null = null;
+                if (msg.role === "assistant") {
+                  for (let j = msgIdx - 1; j >= 0; j--) {
+                    if (messages[j].role === "user") {
+                      const text = (messages[j].parts ?? [])
+                        .filter(
+                          (pt) =>
+                            pt.type === "text" &&
+                            typeof (pt as { text?: unknown }).text === "string"
+                        )
+                        .map((pt) => String((pt as { text: string }).text))
+                        .join(" ");
+                      statedBudget = extractStatedBudget(text);
+                      break;
                     }
-                    if (
-                      typeof p.type === "string" &&
-                      (p.type.startsWith("tool-") ||
-                        p.type === "dynamic-tool")
-                    ) {
-                      return renderToolPart(p, `${msg.id}-${idx}`);
-                    }
-                    return null;
-                  })}
-                </div>
-              ))
+                  }
+                }
+
+                return (
+                  <div key={msg.id} className={`msg ${msg.role}`}>
+                    {(msg.parts ?? []).map((part, idx) => {
+                      const p = part as Record<string, unknown>;
+                      if (p.type === "text" && typeof p.text === "string") {
+                        return p.text.trim() ? (
+                          <div key={`${msg.id}-${idx}`} className="msg-bubble">
+                            {p.text}
+                          </div>
+                        ) : null;
+                      }
+                      if (
+                        typeof p.type === "string" &&
+                        (p.type.startsWith("tool-") ||
+                          p.type === "dynamic-tool")
+                      ) {
+                        return renderToolPart(
+                          p,
+                          `${msg.id}-${idx}`,
+                          statedBudget
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+                );
+              })
             )}
 
             {error && (
@@ -436,6 +520,11 @@ export function GenieWorkspace({ initialUser }: { initialUser: SessionUser }) {
               <div className="muted">Your cart is empty.</div>
             ) : (
               <>
+                {(cart.restaurant_name || cart.restaurant_id) && (
+                  <div className="restaurant-tag">
+                    {cart.restaurant_name || cart.restaurant_id}
+                  </div>
+                )}
                 {cart.items.map((item) => (
                   <div key={item.dish_id} className="cart-row">
                     <span>

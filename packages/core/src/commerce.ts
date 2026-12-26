@@ -99,6 +99,7 @@ export const cartItemOutputSchema = z.object({
 
 export const cartOutputSchema = z.object({
   restaurant_id: z.string().nullable(),
+  restaurant_name: z.string().nullable().optional(),
   items: z.array(cartItemOutputSchema),
   total: z.number().int(),
   version: z.number().int(),
@@ -246,8 +247,19 @@ async function loadCartOutput(
     };
   });
 
+  let restaurantName: string | null = null;
+  if (items.length > 0 && cart.restaurantId) {
+    const [rest] = await tx
+      .select({ name: restaurants.name })
+      .from(restaurants)
+      .where(eq(restaurants.id, cart.restaurantId))
+      .limit(1);
+    restaurantName = rest?.name ?? null;
+  }
+
   return {
     restaurant_id: items.length === 0 ? null : cart.restaurantId,
+    restaurant_name: items.length === 0 ? null : restaurantName,
     items,
     total,
     version: cart.version,
@@ -739,6 +751,7 @@ async function validateCartForCheckout(
     snapshotItems,
     cartOutput: {
       restaurant_id: rest.id,
+      restaurant_name: rest.name,
       items: cartOutputItems,
       total,
       version: cart.version,

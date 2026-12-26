@@ -270,8 +270,13 @@ describe("MCP server over Streamable HTTP (/mcp)", () => {
       expect(added.isError).not.toBe(true);
       assertNoDescriptionAnywhere(added.structuredContent, "add_to_cart");
       expect(
-        (added.structuredContent as { total: number }).total
+        (added.structuredContent as { total: number; restaurant_name?: string })
+          .total
       ).toBe(440);
+      expect(
+        (added.structuredContent as { restaurant_name?: string })
+          .restaurant_name
+      ).toBe("MCP Test Bengaluru Kitchen");
 
       const aliceCart = await aliceClient.callTool({
         name: "view_cart",
@@ -298,6 +303,13 @@ describe("MCP server over Streamable HTTP (/mcp)", () => {
       });
       expect(preview.isError).not.toBe(true);
       assertNoDescriptionAnywhere(preview.structuredContent, "preview_order");
+      expect(
+        (
+          preview.structuredContent as {
+            cart: { restaurant_name?: string | null };
+          }
+        ).cart.restaurant_name
+      ).toBe("MCP Test Bengaluru Kitchen");
       const confirmationId = (
         preview.structuredContent as { confirmation_id: string }
       ).confirmation_id;
