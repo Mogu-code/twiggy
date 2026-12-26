@@ -66,6 +66,35 @@ describe("isExplicitConfirmation", () => {
     expect(isExplicitConfirmation("order paneer biryani")).toBe(false);
     expect(isExplicitConfirmation("actually add one more")).toBe(false);
   });
+
+  it("handles Hinglish affirmatives and disqualifiers strictly", () => {
+    // Clear Hinglish affirmatives
+    expect(isExplicitConfirmation("haan")).toBe(true);
+    expect(isExplicitConfirmation("ha")).toBe(true);
+    expect(isExplicitConfirmation("ji haan")).toBe(true);
+    expect(isExplicitConfirmation("haan kar do")).toBe(true);
+    expect(isExplicitConfirmation("theek hai")).toBe(true);
+    expect(isExplicitConfirmation("thik hai")).toBe(true);
+    expect(isExplicitConfirmation("order kar do")).toBe(true);
+    expect(isExplicitConfirmation("confirm kar do")).toBe(true);
+
+    // Risky, modifying, negative, or questioning Hinglish phrases
+    expect(isExplicitConfirmation("nahi")).toBe(false);
+    expect(isExplicitConfirmation("nahin")).toBe(false);
+    expect(isExplicitConfirmation("mat")).toBe(false);
+    expect(isExplicitConfirmation("haan par do kar do")).toBe(false);
+    expect(isExplicitConfirmation("theek hai, 2 kar do")).toBe(false);
+    expect(isExplicitConfirmation("do kar do")).toBe(false);
+    expect(isExplicitConfirmation("2 kar do")).toBe(false);
+    expect(isExplicitConfirmation("ruko")).toBe(false);
+    expect(isExplicitConfirmation("rukiye")).toBe(false);
+    expect(isExplicitConfirmation("haan lekin ruko")).toBe(false);
+    expect(isExplicitConfirmation("badlo")).toBe(false);
+    expect(isExplicitConfirmation("hata do")).toBe(false);
+    expect(isExplicitConfirmation("aur ek add")).toBe(false);
+    expect(isExplicitConfirmation("kitna hai")).toBe(false);
+    expect(isExplicitConfirmation("kya ye spicy hai?")).toBe(false);
+  });
 });
 
 describe("evaluateConfirmationGate", () => {
@@ -238,6 +267,31 @@ describe("evaluateConfirmationGate", () => {
       now
     );
     expect(valid.exposePlaceOrder).toBe(true);
+  });
+
+  it("gates place_order accurately for Hinglish replies", () => {
+    for (const okReply of ["haan", "haan kar do", "theek hai"]) {
+      const state = evaluateConfirmationGate([
+        previewMsg({ confirmation_id: confId, total: 450 }),
+        userMsg(okReply),
+      ]);
+      expect(state.exposePlaceOrder, okReply).toBe(true);
+    }
+
+    for (const riskyReply of [
+      "nahi",
+      "haan par do kar do",
+      "ruko",
+      "kya ye spicy hai?",
+      "do kar do",
+      "2 kar do",
+    ]) {
+      const state = evaluateConfirmationGate([
+        previewMsg({ confirmation_id: confId, total: 450 }),
+        userMsg(riskyReply),
+      ]);
+      expect(state.exposePlaceOrder, riskyReply).toBe(false);
+    }
   });
 });
 

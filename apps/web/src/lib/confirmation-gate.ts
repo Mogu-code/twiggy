@@ -38,10 +38,10 @@ export const DEAD_CONFIRMATION_ERROR_CODES = new Set([
 ]);
 
 const DISQUALIFYING_PATTERN =
-  /\b(no|nope|nah|not|don't|dont|cannot|can't|cant|cancel|stop|wait|hold|maybe|later|change|modify|remove|delete|replace|instead|actually|but|however|except|add|swap|make it|how|what|why|when|where|who|if|unless|never|skip)\b/i;
+  /\b(no|nope|nah|not|don't|dont|cannot|can't|cant|cancel|stop|wait|hold|maybe|later|change|modify|remove|delete|replace|instead|actually|but|however|except|add|swap|make it|how|what|why|when|where|who|if|unless|never|skip|nahi|nahin|mat|ruko|rukiye|lekin|par|badlo|hata do|aur|kya|kitna|(?:ek|do|teen|char|paanch|\d+)\s+kar\s+do)\b/i;
 
 const EXPLICIT_YES_PATTERN =
-  /\b(yes|yeah|yep|yup|confirm|confirmed|approved|approve|proceed|go ahead|do it|order it|order now|place it|place the order|place my order|place order|looks good|sounds good|submit|ok|okay|sure|buy it)\b/i;
+  /\b(yes|yeah|yep|yup|confirm|confirmed|approved|approve|proceed|go ahead|do it|order it|order now|place it|place the order|place my order|place order|looks good|sounds good|submit|ok|okay|sure|buy it|ji haan|haan|ha|theek hai|thik hai|order kar do|confirm kar do)\b/i;
 
 export function isExplicitConfirmation(text: string): boolean {
   const trimmed = text.trim();

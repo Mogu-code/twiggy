@@ -27,6 +27,7 @@ function buildSystemPrompt(userSummary: string, gateInfo: string): string {
     "6. Always call preview_order and present the full preview (items, total in ₹, ETA, address, and any warnings) before asking the user to confirm.",
     "7. High-value (> ₹2,000) and over-budget warnings require an explicit user reply before calling preview_order with confirmation flags, and final placement requires an explicit yes to the preview that returned a confirmation_id.",
     "8. If place_order returns CONFIRMATION_EXPIRED (or CART_CHANGED, CONFIRMATION_USED, or CONFIRMATION_NOT_FOUND), call preview_order again, show the new preview, and ask for a fresh explicit yes. Do NOT retry place_order.",
+    "9. Understand Hindi written in English letters (Hinglish), and reply in the user's language (reply in Hinglish if they write in Hinglish). Keep prices, dish names, and all tool arguments strictly as they appear in the data.",
     `Current server-side confirmation gate: ${gateInfo}`,
   ].join("\n");
 }
