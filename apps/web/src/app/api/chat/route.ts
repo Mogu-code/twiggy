@@ -1,4 +1,5 @@
 import { google } from "@ai-sdk/google";
+import { groq } from "@ai-sdk/groq";
 import {
   convertToModelMessages,
   stepCountIs,
@@ -6,7 +7,7 @@ import {
   type UIMessage,
 } from "ai";
 import { NextResponse } from "next/server";
-import { getGeminiModel } from "@/lib/config";
+import { getLlmModel, getLlmProvider } from "@/lib/config";
 import { evaluateConfirmationGate } from "@/lib/confirmation-gate";
 import { connectMcpTools } from "@/lib/mcp-tools";
 import { getSessionToken, getSessionUser } from "@/lib/session";
@@ -38,7 +39,20 @@ export async function POST(req: Request) {
     );
   }
 
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  const provider = getLlmProvider();
+  const modelId = getLlmModel(provider);
+
+  if (provider === "groq" && !process.env.GROQ_API_KEY) {
+    return NextResponse.json(
+      {
+        code: "MISSING_API_KEY",
+        message: "GROQ_API_KEY is not configured on the web server.",
+      },
+      { status: 500 }
+    );
+  }
+
+  if (provider === "gemini" && !process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     return NextResponse.json(
       {
         code: "MISSING_API_KEY",
@@ -71,8 +85,10 @@ export async function POST(req: Request) {
     const connected = await connectMcpTools(token, gate);
     mcpClient = connected.client;
 
+    const model = provider === "groq" ? groq(modelId) : google(modelId);
+
     const result = streamText({
-      model: google(getGeminiModel()),
+      model,
       system: buildSystemPrompt(userSummary, gateInfo),
       messages: convertToModelMessages(messages),
       tools: connected.tools,

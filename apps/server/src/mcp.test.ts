@@ -396,4 +396,57 @@ describe("MCP server over Streamable HTTP (/mcp)", () => {
       await bobClient.close();
     }
   });
+
+  it("gates over-₹2,000 previews (Hyderabad paneer biryani x10) with warning and no confirmation_id until confirmed", async () => {
+    const hyderabad = await makeUser({
+      diet: "veg",
+      allergens: [],
+      city: "Hyderabad",
+    });
+    const client = await createMcpClient(hyderabad.token);
+
+    try {
+      // Real seeded Hyderabad open veg dish: D0076 (Paneer Biryani, ₹343 at Royal Corner 4)
+      const added = await client.callTool({
+        name: "add_to_cart",
+        arguments: { dish_id: "D0076", qty: 10 },
+      });
+      expect(added.isError).not.toBe(true);
+      expect((added.structuredContent as { total: number }).total).toBe(3430);
+
+      const unconfirmed = await client.callTool({
+        name: "preview_order",
+        arguments: {},
+      });
+      expect(unconfirmed.isError).not.toBe(true);
+      const unconfirmedData = unconfirmed.structuredContent as {
+        confirmation_id?: string;
+        needs_high_value_confirmation?: boolean;
+        total: number;
+        warnings: string[];
+      };
+      expect(unconfirmedData.total).toBe(3430);
+      expect(unconfirmedData.needs_high_value_confirmation).toBe(true);
+      expect(unconfirmedData.confirmation_id).toBeUndefined();
+      expect(unconfirmedData.warnings.some((w) => w.includes("2000"))).toBe(
+        true
+      );
+
+      const confirmed = await client.callTool({
+        name: "preview_order",
+        arguments: { confirm_high_value: true },
+      });
+      expect(confirmed.isError).not.toBe(true);
+      const confirmedData = confirmed.structuredContent as {
+        confirmation_id?: string;
+        needs_high_value_confirmation?: boolean;
+        total: number;
+      };
+      expect(confirmedData.total).toBe(3430);
+      expect(confirmedData.needs_high_value_confirmation).toBeUndefined();
+      expect(confirmedData.confirmation_id).toBeTruthy();
+    } finally {
+      await client.close();
+    }
+  });
 });

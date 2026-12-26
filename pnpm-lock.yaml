@@ -51,6 +51,9 @@ importers:
       '@ai-sdk/google':
         specifier: ^2.0.0
         version: 2.0.116(zod@3.25.76)
+      '@ai-sdk/groq':
+        specifier: ^2.0.66
+        version: 2.0.66(zod@3.25.76)
       '@ai-sdk/react':
         specifier: ^2.0.0
         version: 2.0.305(react@19.3.1)(zod@3.25.76)
@@ -97,6 +100,9 @@ importers:
       '@ai-sdk/google':
         specifier: ^2.0.0
         version: 2.0.116(zod@4.6.7)
+      '@ai-sdk/groq':
+        specifier: ^2.0.66
+        version: 2.0.66(zod@4.6.7)
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.3
         version: 1.32.3(zod@4.6.7)
@@ -167,6 +173,12 @@ packages:
 
   '@ai-sdk/google@2.0.116':
     resolution: {integrity: sha512-IGxmVxROTwpSCA+AiKSlwofau9JTdYmjENaTl/FIQtbeiVBrzvN1nHKGIOyOkHZHSSkxLjp9wKLpnB5yoEE53Q==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/groq@2.0.66':
+    resolution: {integrity: sha512-aUc1UWYd2jB/iEtxCHc6SpCk3kR00YEBXwyzt7ePcHqP24ft4j74oSheUMqd49XXvfO7chZCO4uck889s6sk6Q==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -2162,6 +2174,18 @@ snapshots:
       zod: 3.25.76
 
   '@ai-sdk/google@2.0.116(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.5
+      '@ai-sdk/provider-utils': 3.0.48(zod@4.6.7)
+      zod: 4.6.7
+
+  '@ai-sdk/groq@2.0.66(zod@3.25.76)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.5
+      '@ai-sdk/provider-utils': 3.0.48(zod@3.25.76)
+      zod: 3.25.76
+
+  '@ai-sdk/groq@2.0.66(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 2.0.5
       '@ai-sdk/provider-utils': 3.0.48(zod@4.6.7)
