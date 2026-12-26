@@ -70,9 +70,12 @@ describe("isExplicitConfirmation", () => {
   it("handles Hinglish affirmatives and disqualifiers strictly", () => {
     // Clear Hinglish affirmatives
     expect(isExplicitConfirmation("haan")).toBe(true);
+    expect(isExplicitConfirmation("han")).toBe(true);
     expect(isExplicitConfirmation("ha")).toBe(true);
     expect(isExplicitConfirmation("ji haan")).toBe(true);
+    expect(isExplicitConfirmation("ji han")).toBe(true);
     expect(isExplicitConfirmation("haan kar do")).toBe(true);
+    expect(isExplicitConfirmation("han kar do")).toBe(true);
     expect(isExplicitConfirmation("theek hai")).toBe(true);
     expect(isExplicitConfirmation("thik hai")).toBe(true);
     expect(isExplicitConfirmation("order kar do")).toBe(true);
@@ -270,7 +273,7 @@ describe("evaluateConfirmationGate", () => {
   });
 
   it("gates place_order accurately for Hinglish replies", () => {
-    for (const okReply of ["haan", "haan kar do", "theek hai"]) {
+    for (const okReply of ["haan", "han", "haan kar do", "han kar do", "theek hai"]) {
       const state = evaluateConfirmationGate([
         previewMsg({ confirmation_id: confId, total: 450 }),
         userMsg(okReply),
@@ -281,6 +284,7 @@ describe("evaluateConfirmationGate", () => {
     for (const riskyReply of [
       "nahi",
       "haan par do kar do",
+      "han par do kar do",
       "ruko",
       "kya ye spicy hai?",
       "do kar do",
