@@ -14,7 +14,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the three-layer architecture, why `co
 | Health check | `https://twiggy-server-6qq7.onrender.com/health` | `200 {"ok":true}` |
 | Eval token endpoint | `https://twiggy-server-6qq7.onrender.com/api/eval/token` | `POST` (returns `{ token }`) |
 | MCP endpoint (Streamable HTTP) | `https://twiggy-server-6qq7.onrender.com/mcp` | Requires `Authorization: Bearer <token>` |
-| Web app (`apps/web`, Vercel) | `https://twiggy-9s6srqox4-mogu-codes-projects.vercel.app/` | Deployed |
+| Web app (`apps/web`, Vercel) | `https://twiggy-sigma.vercel.app/` | Live |
 
 *(On Render's free plan, the server spins down after idle time and may take ~30–60s to wake on the first request.)*
 
