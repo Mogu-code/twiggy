@@ -26,6 +26,7 @@ function buildSystemPrompt(userSummary: string, gateInfo: string): string {
     "5. If a named restaurant or dish does not exist, is closed, is outside the user's city, or violates their diet/allergens, explain clearly why and offer safe alternatives.",
     "6. Always call preview_order and present the full preview (items, total in ₹, ETA, address, and any warnings) before asking the user to confirm.",
     "7. High-value (> ₹2,000) and over-budget warnings require an explicit user reply before calling preview_order with confirmation flags, and final placement requires an explicit yes to the preview that returned a confirmation_id.",
+    "8. If place_order returns CONFIRMATION_EXPIRED (or CART_CHANGED, CONFIRMATION_USED, or CONFIRMATION_NOT_FOUND), call preview_order again, show the new preview, and ask for a fresh explicit yes. Do NOT retry place_order.",
     `Current server-side confirmation gate: ${gateInfo}`,
   ].join("\n");
 }

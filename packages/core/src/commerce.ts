@@ -113,6 +113,7 @@ export const previewOrderInputSchema = z.object({
 
 export const previewOrderOutputSchema = z.object({
   confirmation_id: z.string().uuid().optional(),
+  expires_at: z.string().optional(),
   needs_high_value_confirmation: z.boolean().optional(),
   needs_budget_confirmation: z.boolean().optional(),
   cart: cartOutputSchema,
@@ -803,6 +804,8 @@ export async function previewOrder(
       };
     }
 
+    const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MS);
+
     const [created] = await tx
       .insert(confirmations)
       .values({
@@ -816,13 +819,14 @@ export async function previewOrder(
           address: user.address,
         },
         total: validated.total,
-        expiresAt: new Date(now.getTime() + CONFIRMATION_TTL_MS),
+        expiresAt,
         usedAt: null,
       })
       .returning({ id: confirmations.id });
 
     return {
       confirmation_id: created.id,
+      expires_at: expiresAt.toISOString(),
       cart: validated.cartOutput,
       total: validated.total,
       eta_minutes: validated.etaMinutes,

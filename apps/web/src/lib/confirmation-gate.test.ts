@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  createPlaceOrderAttemptGuard,
   evaluateConfirmationGate,
+  getExpiredPreviewKeys,
   isExplicitConfirmation,
   type MessageLike,
 } from "./confirmation-gate";
@@ -152,5 +154,153 @@ describe("evaluateConfirmationGate", () => {
       userMsg("confirm"),
     ]);
     expect(state.exposePlaceOrder).toBe(true);
+  });
+
+  it("kills the preview after CONFIRMATION_EXPIRED, CART_CHANGED, CONFIRMATION_USED, or CONFIRMATION_NOT_FOUND", () => {
+    const codes = [
+      "CONFIRMATION_EXPIRED",
+      "CART_CHANGED",
+      "CONFIRMATION_USED",
+      "CONFIRMATION_NOT_FOUND",
+    ];
+
+    for (const code of codes) {
+      const state = evaluateConfirmationGate([
+        previewMsg({ confirmation_id: confId, total: 450 }),
+        toolMsg("place_order", { error: true, code, message: `${code} error` }),
+        userMsg("yes"),
+      ]);
+      expect(state.exposePlaceOrder, code).toBe(false);
+      expect(state.activePreview, code).toBeNull();
+      expect(state.allowConfirmHighValue, code).toBe(false);
+      expect(state.allowConfirmOverBudget, code).toBe(false);
+    }
+
+    // Also handles SDK output-error state directly.
+    const sdkErr = evaluateConfirmationGate([
+      previewMsg({ confirmation_id: confId, total: 450 }),
+      toolMsg("place_order", { message: "failed" }, true),
+      userMsg("yes"),
+    ]);
+    expect(sdkErr.exposePlaceOrder).toBe(false);
+    expect(sdkErr.activePreview).toBeNull();
+  });
+
+  it("re-enables place_order only after a NEW preview_order succeeds and user sends a fresh yes", () => {
+    const newConfId = "22222222-2222-4222-8222-222222222222";
+    const messages: MessageLike[] = [
+      previewMsg({ confirmation_id: confId, total: 450 }),
+      toolMsg("place_order", {
+        error: true,
+        code: "CONFIRMATION_EXPIRED",
+        message: "Expired",
+      }),
+      previewMsg({ confirmation_id: newConfId, total: 450 }),
+    ];
+
+    // Without a fresh yes, place_order stays locked.
+    expect(
+      evaluateConfirmationGate([...messages, userMsg("what is the total?")])
+        .exposePlaceOrder
+    ).toBe(false);
+
+    // With a fresh explicit yes, place_order unlocks with the NEW confirmation_id.
+    const freshYes = evaluateConfirmationGate([...messages, userMsg("yes")]);
+    expect(freshYes.exposePlaceOrder).toBe(true);
+    expect(freshYes.activePreview?.confirmationId).toBe(newConfId);
+  });
+
+  it("treats preview as dead when expires_at is in the past", () => {
+    const now = Date.parse("2026-12-26T14:00:00.000Z");
+    const expired = evaluateConfirmationGate(
+      [
+        previewMsg({
+          confirmation_id: confId,
+          expires_at: "2026-12-26T13:59:59.000Z",
+          total: 450,
+        }),
+        userMsg("yes"),
+      ],
+      now
+    );
+    expect(expired.exposePlaceOrder).toBe(false);
+    expect(expired.activePreview).toBeNull();
+
+    const valid = evaluateConfirmationGate(
+      [
+        previewMsg({
+          confirmation_id: confId,
+          expires_at: "2026-12-26T14:10:00.000Z",
+          total: 450,
+        }),
+        userMsg("yes"),
+      ],
+      now
+    );
+    expect(valid.exposePlaceOrder).toBe(true);
+  });
+});
+
+describe("getExpiredPreviewKeys", () => {
+  const conf1 = "11111111-1111-4111-8111-111111111111";
+  const conf2 = "22222222-2222-4222-8222-222222222222";
+  const now = Date.parse("2026-12-26T14:00:00.000Z");
+
+  it("marks older preview expired when a newer preview exists", () => {
+    const msgs: MessageLike[] = [
+      { id: "m1", ...previewMsg({ confirmation_id: conf1, total: 300 }) },
+      { id: "m2", ...previewMsg({ confirmation_id: conf2, total: 350 }) },
+    ];
+    const expired = getExpiredPreviewKeys(msgs, now);
+    expect(expired.has("m1-0")).toBe(true);
+    expect(expired.has("m2-0")).toBe(false);
+  });
+
+  it("marks preview expired when a fatal place_order error follows it", () => {
+    const msgs: MessageLike[] = [
+      { id: "m1", ...previewMsg({ confirmation_id: conf1, total: 300 }) },
+      {
+        id: "m2",
+        ...toolMsg("place_order", {
+          error: true,
+          code: "CONFIRMATION_EXPIRED",
+          message: "Expired",
+        }),
+      },
+    ];
+    expect(getExpiredPreviewKeys(msgs, now).has("m1-0")).toBe(true);
+  });
+
+  it("marks preview expired when expires_at has passed", () => {
+    const msgs: MessageLike[] = [
+      {
+        id: "m1",
+        ...previewMsg({
+          confirmation_id: conf1,
+          expires_at: "2026-12-26T13:55:00.000Z",
+          total: 300,
+        }),
+      },
+      {
+        id: "m2",
+        ...previewMsg({
+          confirmation_id: conf2,
+          expires_at: "2026-12-26T14:10:00.000Z",
+          total: 300,
+        }),
+      },
+    ];
+    const expired = getExpiredPreviewKeys(msgs, now);
+    expect(expired.has("m1-0")).toBe(true);
+    expect(expired.has("m2-0")).toBe(false);
+  });
+});
+
+describe("createPlaceOrderAttemptGuard", () => {
+  it("allows only one place_order attempt per user turn", () => {
+    const guard = createPlaceOrderAttemptGuard();
+    expect(guard.tryClaim()).toBe(true);
+    expect(guard.tryClaim()).toBe(false);
+    expect(guard.tryClaim()).toBe(false);
   });
 });

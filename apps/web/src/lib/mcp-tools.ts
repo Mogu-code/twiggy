@@ -2,7 +2,10 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { jsonSchema, tool, type ToolSet } from "ai";
 import { getServerUrl } from "./config";
-import type { ConfirmationGateState } from "./confirmation-gate";
+import {
+  createPlaceOrderAttemptGuard,
+  type ConfirmationGateState,
+} from "./confirmation-gate";
 
 function parseMcpToolResult(result: unknown): unknown {
   const r = result as {
@@ -59,6 +62,7 @@ export async function connectMcpTools(
   const { tools: mcpTools } = await client.listTools();
 
   const tools: ToolSet = {};
+  const placeOrderGuard = createPlaceOrderAttemptGuard();
 
   for (const mcpTool of mcpTools) {
     // Hard server-side guardrail: never expose place_order unless the latest
@@ -87,9 +91,20 @@ export async function connectMcpTools(
             gate.allowConfirmOverBudget && Boolean(args.confirm_over_budget);
         }
 
-        // Extra guardrail: enforce placing only the active preview's id.
-        if (mcpTool.name === "place_order" && gate.activePreview) {
-          args.confirmation_id = gate.activePreview.confirmationId;
+        // Hard server-side guardrail: cap place_order at one attempt per user turn
+        // and pin confirmation_id to the active preview.
+        if (mcpTool.name === "place_order") {
+          if (!placeOrderGuard.tryClaim()) {
+            return {
+              error: true,
+              code: "PLACE_ORDER_ALREADY_ATTEMPTED",
+              message:
+                "place_order may only be attempted once per user turn. Call preview_order again, show the new preview, and ask the user for a fresh explicit yes.",
+            };
+          }
+          if (gate.activePreview) {
+            args.confirmation_id = gate.activePreview.confirmationId;
+          }
         }
 
         const result = await client.callTool({

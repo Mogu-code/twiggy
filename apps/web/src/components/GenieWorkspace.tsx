@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { extractStatedBudget } from "@/lib/budget";
+import { getExpiredPreviewKeys } from "@/lib/confirmation-gate";
 import type { SessionUser } from "@/lib/session";
 
 interface CartItem {
@@ -47,7 +48,8 @@ const STARTERS = [
 function renderToolPart(
   part: Record<string, unknown>,
   key: string,
-  statedBudget: number | null
+  statedBudget: number | null,
+  isPreviewExpired: boolean
 ) {
   const type = typeof part.type === "string" ? part.type : "";
   const toolName =
@@ -155,11 +157,18 @@ function renderToolPart(
       Boolean(output.needs_budget_confirmation);
 
     return (
-      <div key={key} className="tool-card preview">
+      <div
+        key={key}
+        className={`tool-card preview ${isPreviewExpired ? "expired" : ""}`}
+      >
         <div className="tool-header">
           <span>Order Preview</span>
           <span>
-            {output.confirmation_id ? "Ready to Confirm" : "Approval Required"}
+            {isPreviewExpired
+              ? "Expired"
+              : output.confirmation_id
+                ? "Ready to Confirm"
+                : "Approval Required"}
           </span>
         </div>
         {restaurantLabel && (
@@ -189,13 +198,13 @@ function renderToolPart(
             {w}
           </div>
         ))}
-        {typeof output.confirmation_id === "string" && (
+        {!isPreviewExpired && typeof output.confirmation_id === "string" && (
           <div className="muted" style={{ marginTop: 8 }}>
             Confirmation ID ready. Reply <strong>&ldquo;yes&rdquo;</strong> to
             place this order.
           </div>
         )}
-        {needsConfirm && (
+        {!isPreviewExpired && needsConfirm && (
           <div className="muted" style={{ marginTop: 8 }}>
             Reply <strong>&ldquo;yes&rdquo;</strong> to acknowledge the warning
             before generating a confirmation ID.
@@ -259,10 +268,26 @@ export function GenieWorkspace({ initialUser }: { initialUser: SessionUser }) {
     version: 1,
   });
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
+
+  // Tick every 15s so preview cards flip to "Expired" when expires_at passes.
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const expiredPreviewKeys = getExpiredPreviewKeys(
+    messages.map((m) => ({
+      id: m.id,
+      role: m.role,
+      parts: m.parts as Array<Record<string, unknown>> | undefined,
+    })),
+    nowMs
+  );
 
   const refreshCart = useCallback(async () => {
     try {
@@ -474,7 +499,8 @@ export function GenieWorkspace({ initialUser }: { initialUser: SessionUser }) {
                         return renderToolPart(
                           p,
                           `${msg.id}-${idx}`,
-                          statedBudget
+                          statedBudget,
+                          expiredPreviewKeys.has(`${msg.id}-${idx}`)
                         );
                       }
                       return null;
