@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { TwiggyMark } from "@/components/TwiggyMark";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
@@ -88,165 +88,198 @@ export function AuthView() {
 
       router.refresh();
     } catch {
-      setError("Network error. Check that apps/server is running.");
+      setError("Network error. Check that the commerce server is reachable.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-card">
-        <div className="brand-row">
-          <div className="brand-badge">
-            <Sparkles size={18} />
+    <>
+      <div className="bg-deco">
+        <div className="bg-ring one" />
+        <div className="bg-ring two" />
+        <div className="bg-dot one" />
+        <div className="bg-dot two" />
+      </div>
+
+      <main className="auth-page">
+        <div className="auth-shell">
+          <div className="auth-hero">
+            <div className="hero-eyebrow">
+              <TwiggyMark size={15} /> Hinglish &amp; English
+            </div>
+            <h1 className="hero-title">
+              TWIGGY
+              <span className="grad">GENIE</span>
+            </h1>
+            <p className="hero-copy">
+              Order food by chatting — with real allergen checks, diet filters,
+              budget guardrails, live order tracking, and no surprise checkouts.
+            </p>
+            <div className="hero-pills">
+              <span className="hero-chip">6 cities</span>
+              <span className="hero-chip">Allergen safe</span>
+              <span className="hero-chip">Preview before order</span>
+              <span className="hero-chip">Live tracking</span>
+            </div>
           </div>
-          <div className="brand-title">Twiggy Genie</div>
-        </div>
-        <p className="auth-subtitle">
-          AI food ordering connected to Twiggy MCP with strict diet, allergen,
-          budget, and confirmation guardrails.
-        </p>
 
-        <div className="tabs">
-          <button
-            type="button"
-            className={`tab-btn ${mode === "eval" ? "active" : ""}`}
-            onClick={() => setMode("eval")}
-          >
-            Quick Demo
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${mode === "login" ? "active" : ""}`}
-            onClick={() => setMode("login")}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${mode === "signup" ? "active" : ""}`}
-            onClick={() => setMode("signup")}
-          >
-            Sign Up
-          </button>
-        </div>
+          <div className="auth-card">
+            <div className="auth-card-tag">
+              <span className="tag-dots">
+                <span className="tag-dot mint" />
+                <span className="tag-dot butter" />
+                <span className="tag-dot pink" />
+              </span>
+              {mode === "eval"
+                ? "Quick Demo"
+                : mode === "login"
+                  ? "Welcome Back"
+                  : "New Account"}
+            </div>
 
-        {error && <div className="error-banner">{error}</div>}
+            <div className="tabs">
+              <button
+                type="button"
+                className={`tab-btn ${mode === "eval" ? "active" : ""}`}
+                onClick={() => setMode("eval")}
+              >
+                Quick Demo
+              </button>
+              <button
+                type="button"
+                className={`tab-btn ${mode === "login" ? "active" : ""}`}
+                onClick={() => setMode("login")}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className={`tab-btn ${mode === "signup" ? "active" : ""}`}
+                onClick={() => setMode("signup")}
+              >
+                Sign Up
+              </button>
+            </div>
 
-        <form onSubmit={handleSubmit}>
-          {(mode === "login" || mode === "signup") && (
-            <>
-              <div className="field">
-                <label>Email</label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-              </div>
-              <div className="field">
-                <label>Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={mode === "signup" ? 8 : 1}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
-              </div>
-            </>
-          )}
+            {error && <div className="error-banner">{error}</div>}
 
-          {mode !== "login" && (
-            <>
-              <div className="grid-2">
-                <div className="field">
-                  <label>City</label>
-                  <select
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                  >
-                    {CITIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Diet</label>
-                  <select
-                    value={diet}
-                    onChange={(e) =>
-                      setDiet(e.target.value as (typeof DIETS)[number])
-                    }
-                  >
-                    {DIETS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {mode === "signup" && (
-                <div className="field">
-                  <label>Delivery Address</label>
-                  <input
-                    type="text"
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Street, Area, City"
-                  />
-                </div>
+            <form onSubmit={handleSubmit}>
+              {(mode === "login" || mode === "signup") && (
+                <>
+                  <div className="field">
+                    <label>Email</label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Password</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={mode === "signup" ? 8 : 1}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </>
               )}
 
-              <div className="field">
-                <label>Budget per order (₹, optional)</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  placeholder="e.g. 500"
-                />
-              </div>
+              {mode !== "login" && (
+                <>
+                  <div className="grid-2">
+                    <div className="field">
+                      <label>City</label>
+                      <select
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                      >
+                        {CITIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Diet</label>
+                      <select
+                        value={diet}
+                        onChange={(e) =>
+                          setDiet(e.target.value as (typeof DIETS)[number])
+                        }
+                      >
+                        {DIETS.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="field">
-                <label>Allergens to block</label>
-                <div className="chip-group">
-                  {ALLERGENS.map((item) => (
-                    <button
-                      type="button"
-                      key={item}
-                      className={`chip ${allergens.includes(item) ? "selected" : ""}`}
-                      onClick={() => toggleAllergen(item)}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
+                  {mode === "signup" && (
+                    <div className="field">
+                      <label>Delivery Address</label>
+                      <input
+                        type="text"
+                        required
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Street, Area, City"
+                      />
+                    </div>
+                  )}
 
-          <button type="submit" className="primary-btn" disabled={loading}>
-            {loading
-              ? "Starting..."
-              : mode === "eval"
-                ? "Start Demo Session"
-                : mode === "login"
-                  ? "Sign In"
-                  : "Create Account"}
-          </button>
-        </form>
-      </div>
-    </main>
+                  <div className="field">
+                    <label>Budget per order (₹, optional)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={budget}
+                      onChange={(e) => setBudget(e.target.value)}
+                      placeholder="e.g. 500"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label>Allergens to block</label>
+                    <div className="chip-group">
+                      {ALLERGENS.map((item) => (
+                        <button
+                          type="button"
+                          key={item}
+                          className={`chip ${allergens.includes(item) ? "selected" : ""}`}
+                          onClick={() => toggleAllergen(item)}
+                        >
+                          {item}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <button type="submit" className="primary-btn" disabled={loading}>
+                {loading
+                  ? "Starting..."
+                  : mode === "eval"
+                    ? "Start Ordering"
+                    : mode === "login"
+                      ? "Sign In"
+                      : "Create Account"}
+              </button>
+            </form>
+          </div>
+        </div>
+      </main>
+    </>
   );
 }
